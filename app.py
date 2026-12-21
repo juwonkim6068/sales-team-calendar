@@ -470,13 +470,24 @@ h1{font-size:1.8rem!important;margin-bottom:.2rem!important}
 .cal-day.outside .day-num{color:#b4becc}
 .cal-day-count{font-size:10px;color:#9aa7b7;padding-right:2px}
 .cal-event{padding:5px 7px;margin:3px 0;border-radius:6px;font-size:11px;line-height:1.35;transition:box-shadow .15s ease,transform .15s ease;border-left-width:3px!important}
-.event-card{position:relative}
-.event-card .event-sub{flex-wrap:wrap;padding-right:34px;min-height:22px}
-.event-card .event-owner{flex-basis:100%}
-.event-card .event-range{white-space:nowrap;font-size:9px;margin-left:auto}
-.event-card .event-complete{position:absolute;right:4px;bottom:4px;z-index:2;padding:3px 4px;border:1px solid currentColor;border-radius:5px;background:#ffffffc9;color:#176749;font:600 10px/1.4 sans-serif;cursor:pointer}
+.event-card{container-type:inline-size}
+.event-card .cal-event{position:relative}
+.cal-event a.event-title{color:inherit!important;text-decoration:none!important}
+.cal-event a.event-title::after{content:"";position:absolute;inset:0;z-index:1}
+.event-card .event-range{white-space:nowrap;font-size:9px}
+.event-card .event-complete{position:relative;z-index:2;flex:none;white-space:nowrap;padding:1px 5px;border:1px solid currentColor;border-radius:5px;background:#ffffffc9;color:#176749;font:600 10px/1.4 sans-serif;cursor:pointer}
 .event-card .event-complete:disabled{opacity:.6;cursor:default}
 .event-card .event-complete:hover:enabled{background:#176749;color:white}
+@container (max-width:175px){
+ .cal-event .event-sub:has(.event-range){flex-wrap:wrap}
+ .cal-event .event-sub:has(.event-range) .event-owner{flex-basis:100%}
+}
+@container (max-width:140px){
+ .cal-event .event-sub{flex-wrap:wrap;gap:2px}
+ .cal-event .event-owner{flex-basis:100%}
+ .cal-event .event-range{flex-basis:100%}
+ .cal-event .track{flex:1;min-width:6px}
+}
 .st-key-calendar_actions{display:none}
 .cal-event:hover{box-shadow:0 3px 9px #24375312;transform:translateY(-1px)}
 .cal-event:focus-visible,.cal-day a.day-num:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
@@ -1040,7 +1051,6 @@ else:
                 st.warning('올바르지 않은 날짜입니다. 달력에서 날짜를 다시 선택하세요.')
             else:
                 calendar_date_add(selected_day)
-        st.markdown('<style>.cal-event:is(a){display:block;text-decoration:none!important;cursor:pointer}.cal-event:is(a):hover{text-decoration:none!important;filter:brightness(.98)}</style>',unsafe_allow_html=True)
         # 기존 달력 HTML/CSS를 유지하면서 업무 카드만 클릭 가능한 링크로 연결합니다.
         @st.dialog('📋 업무 상세정보 · 수정', width='large')
         def calendar_task_detail(task_row):
@@ -1133,8 +1143,15 @@ else:
                     disabled='disabled' if not task_id or (status=='완료' and progress==100) else ''
                     if not disabled:
                         actions[key]=task_id
-                    html.append(f'<div class="event-card"><a class="cal-event" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_task={quote(safe(r.get("통합ID")),safe="")}&amp;calendar_month={m.isoformat()}" target="_self" title="{task} · {owner_html} · {escape(status)} · {progress}%" style="background:{bg};color:{fg};border-left:3px solid {color}"><div class="event-title">{"✓ " if status=="완료" else ""}{tm+" " if tm else ""}{task}</div><div class="event-sub"><span class="event-owner">{owner_html}</span><div class="track"><div class="fill" style="width:{progress}%;background:{color}"></div></div><b>{progress}%</b>{period}</div></a>'
-                                f'<button type="button" class="event-complete" data-action="{key}" aria-label="{task} 완료" {disabled}>완료</button></div>')
+                    html.append(
+                        f'<div class="event-card"><div class="cal-event" title="{task} · {owner_html} · {escape(status)} · {progress}%" '
+                        f'style="background:{bg};color:{fg};border-left:3px solid {color}">'
+                        f'<a class="event-title" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_task={quote(safe(r.get("통합ID")),safe="")}&amp;calendar_month={m.isoformat()}" target="_self">'
+                        f'{"✓ " if status=="완료" else ""}{tm+" " if tm else ""}{task}</a>'
+                        f'<div class="event-sub"><span class="event-owner">{owner_html}</span>{period}'
+                        f'<button type="button" class="event-complete" data-action="{key}" aria-label="{task} 완료" {disabled}>완료</button>'
+                        f'<div class="track"><div class="fill" style="width:{progress}%;background:{color}"></div></div>'
+                        f'<b>{progress}%</b></div></div></div>')
                 if len(daily)>3:html.append('</details>')
                 html.append('</div>')
         html.append('</div></div>')

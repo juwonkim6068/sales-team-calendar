@@ -25,6 +25,8 @@ class CalendarViewTests(unittest.TestCase):
         self.assertIn('12/17~12/21',html)
         self.assertNotIn('12/21~12/21',html)
         self.assertEqual(html.count('class="event-complete"'),2)
+        card=html.split('12/17~12/21',1)[1].split('class="track"',1)[0]
+        self.assertIn('>완료</button>',card)
         values.batchUpdate.assert_not_called()
         button,=[b for b in at.button if b.label=='완료']
         button.click().run(timeout=30)
@@ -89,7 +91,7 @@ class CalendarViewTests(unittest.TestCase):
                 self.events={}
             def handle_starttag(self,tag,attrs):
                 attrs=dict(attrs)
-                if tag=='a' and attrs.get('class')=='cal-event':
+                if tag=='div' and attrs.get('class')=='cal-event':
                     self.events[attrs['title'].split(' · ')[1]]=attrs['style']
         events=Events()
         events.feed(html)

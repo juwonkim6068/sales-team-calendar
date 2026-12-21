@@ -470,25 +470,6 @@ h1{font-size:1.8rem!important;margin-bottom:.2rem!important}
 .cal-day.outside .day-num{color:#b4becc}
 .cal-day-count{font-size:10px;color:#9aa7b7;padding-right:2px}
 .cal-event{padding:5px 7px;margin:3px 0;border-radius:6px;font-size:11px;line-height:1.35;transition:box-shadow .15s ease,transform .15s ease;border-left-width:3px!important}
-.event-card{container-type:inline-size}
-.event-card .cal-event{position:relative}
-.cal-event a.event-title{color:inherit!important;text-decoration:none!important}
-.cal-event a.event-title::after{content:"";position:absolute;inset:0;z-index:1}
-.event-card .event-range{white-space:nowrap;font-size:9px}
-.event-card .event-complete{position:relative;z-index:2;flex:none;white-space:nowrap;padding:1px 5px;border:1px solid currentColor;border-radius:5px;background:#ffffffc9;color:#176749;font:600 10px/1.4 sans-serif;cursor:pointer}
-.event-card .event-complete:disabled{opacity:.6;cursor:default}
-.event-card .event-complete:hover:enabled{background:#176749;color:white}
-@container (max-width:175px){
- .cal-event .event-sub:has(.event-range){flex-wrap:wrap}
- .cal-event .event-sub:has(.event-range) .event-owner{flex-basis:100%}
-}
-@container (max-width:140px){
- .cal-event .event-sub{flex-wrap:wrap;gap:2px}
- .cal-event .event-owner{flex-basis:100%}
- .cal-event .event-range{flex-basis:100%}
- .cal-event .track{flex:1;min-width:6px}
-}
-.st-key-calendar_actions{display:none}
 .cal-event:hover{box-shadow:0 3px 9px #24375312;transform:translateY(-1px)}
 .cal-event:focus-visible,.cal-day a.day-num:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .cal-event .event-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:650;line-height:1.4}
@@ -1051,6 +1032,27 @@ else:
                 st.warning('올바르지 않은 날짜입니다. 달력에서 날짜를 다시 선택하세요.')
             else:
                 calendar_date_add(selected_day)
+        st.markdown("""<style>
+.event-card{container-type:inline-size}
+.event-card .cal-event{position:relative}
+.cal-event a.event-title{color:inherit!important;text-decoration:none!important}
+.cal-event a.event-title::after{content:"";position:absolute;inset:0;z-index:1}
+.event-card .event-range{white-space:nowrap;font-size:9px}
+.event-card .event-complete{position:relative;z-index:2;flex:none;white-space:nowrap;padding:1px 5px;border:1px solid currentColor;border-radius:5px;background:#ffffffc9;color:#176749;font:600 10px/1.4 sans-serif;cursor:pointer}
+.event-card .event-complete:disabled{opacity:.6;cursor:default}
+.event-card .event-complete:hover:enabled{background:#176749;color:white}
+@container (max-width:175px){
+ .cal-event .event-sub:has(.event-range){flex-wrap:wrap}
+ .cal-event .event-sub:has(.event-range) .event-owner{flex-basis:100%}
+}
+@container (max-width:140px){
+ .cal-event .event-sub{flex-wrap:wrap;gap:2px}
+ .cal-event .event-owner{flex-basis:100%}
+ .cal-event .event-range{flex-basis:100%}
+ .cal-event .track{flex:1;min-width:6px}
+}
+.st-key-calendar_actions{display:none}
+        </style>""",unsafe_allow_html=True)
         # 기존 달력 HTML/CSS를 유지하면서 업무 카드만 클릭 가능한 링크로 연결합니다.
         @st.dialog('📋 업무 상세정보 · 수정', width='large')
         def calendar_task_detail(task_row):

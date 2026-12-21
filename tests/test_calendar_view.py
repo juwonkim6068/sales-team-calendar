@@ -13,6 +13,29 @@ HEAD = next(ast.literal_eval(n.value) for n in ast.parse(APP.read_text()).body
 
 
 class CalendarViewTests(unittest.TestCase):
+    def test_calendar_completion_updates_only_status_progress_and_timestamp(self):
+        values=self.service.spreadsheets.return_value.values.return_value
+        record={'통합ID':'a','업무명':'제안','시작일':'2026-12-17','마감일':'2026-12-21',
+                '진행상태':'진행중','진행률':'20'}
+        other=dict(record,통합ID='b',시작일='2026-12-21',진행상태='완료',진행률='100')
+        rows=[HEAD,[]]+[[r.get(k,'') for k in HEAD] for r in (record,other)]
+        values.get.return_value.execute.return_value={'values':rows}
+        at=self.app('2026-12-01')
+        html=next(x.value for x in at.markdown if '<div class="cal-shell">' in x.value)
+        self.assertIn('12/17~12/21',html)
+        self.assertNotIn('12/21~12/21',html)
+        self.assertEqual(html.count('class="event-complete"'),2)
+        values.batchUpdate.assert_not_called()
+        button,=[b for b in at.button if b.label=='완료']
+        button.click().run(timeout=30)
+        self.assertFalse(at.exception)
+        values.batchUpdate.assert_called_once()
+        data=values.batchUpdate.call_args.kwargs['body']['data']
+        cells={item['range']:item['values'][0][0] for item in data}
+        self.assertEqual(cells.pop("'통합업무'!L3"),'완료')
+        self.assertEqual(cells.pop("'통합업무'!N3"),'100')
+        self.assertEqual(list(cells),["'통합업무'!R3"])
+
     def test_more_expands_hidden_tasks_without_date_registration_link(self):
         from html.parser import HTMLParser
         records=[]

@@ -470,6 +470,14 @@ h1{font-size:1.8rem!important;margin-bottom:.2rem!important}
 .cal-day.outside .day-num{color:#b4becc}
 .cal-day-count{font-size:10px;color:#9aa7b7;padding-right:2px}
 .cal-event{padding:5px 7px;margin:3px 0;border-radius:6px;font-size:11px;line-height:1.35;transition:box-shadow .15s ease,transform .15s ease;border-left-width:3px!important}
+.event-card{position:relative}
+.event-card .event-sub{flex-wrap:wrap;padding-right:34px;min-height:22px}
+.event-card .event-owner{flex-basis:100%}
+.event-card .event-range{white-space:nowrap;font-size:9px;margin-left:auto}
+.event-card .event-complete{position:absolute;right:4px;bottom:4px;z-index:2;padding:3px 4px;border:1px solid currentColor;border-radius:5px;background:#ffffffc9;color:#176749;font:600 10px/1.4 sans-serif;cursor:pointer}
+.event-card .event-complete:disabled{opacity:.6;cursor:default}
+.event-card .event-complete:hover:enabled{background:#176749;color:white}
+.st-key-calendar_actions{display:none}
 .cal-event:hover{box-shadow:0 3px 9px #24375312;transform:translateY(-1px)}
 .cal-event:focus-visible,.cal-day a.day-num:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .cal-event .event-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:650;line-height:1.4}
@@ -610,6 +618,22 @@ def save_record(svc,record,old_id=None):
         line=matches[0]+2
         svc.spreadsheets().values().update(spreadsheetId=SID,range=f"'{TAB}'!A{line}:R{line}",valueInputOption='RAW',body={'values':[[safe(record.get(k)) for k in HEAD]]}).execute()
     else:append_rows(svc,[record])
+
+def complete_calendar_task(svc, task_id):
+    # Read physical row numbers, including gaps, and leave all other cells untouched.
+    values=svc.spreadsheets().values()
+    with fresh_reads(svc):
+        rows=values.get(spreadsheetId=SID,range=f"'{TAB}'!A:R").execute().get('values',[])
+    if not rows or rows[0]!=HEAD:
+        raise RuntimeError('통합업무 헤더를 확인하세요.')
+    matches=[i for i,row in enumerate(rows[1:],2) if row and safe(row[0])==task_id]
+    if not task_id or len(matches)!=1:
+        raise RuntimeError('수정 대상 ID가 없거나 중복되어 저장을 중단했습니다.')
+    changes={'L':'완료','N':'100','R':datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+    data=[{'range':f"'{TAB}'!{column}{matches[0]}",'values':[[value]]}
+          for column,value in changes.items()]
+    values.batchUpdate(spreadsheetId=SID,body={'valueInputOption':'RAW','data':data}).execute()
+
 
 def delete_task_record(svc, record_id, *, completed_only=False):
     """Delete one freshly resolved task by stable ID, never a displayed row index."""
@@ -1077,6 +1101,7 @@ else:
             d=shown[shown['마감일']==daystr]  # 달력에는 시작일과 관계없이 마감일 당일에만 표시
             return d.sort_values(['시작시간','업무명'],kind='stable')
         st.markdown(f'<div class="cal-context"><strong>{escape(person_label(person))} · 마감일 기준</strong><span>날짜 클릭으로 등록 · 일정 클릭으로 상세보기</span></div>',unsafe_allow_html=True)
+        actions={}
         html=['<div class="cal-shell"><div class="cal-weekdays">']
         html += [f'<div>{d}</div>' for d in ['일요일','월요일','화요일','수요일','목요일','금요일','토요일']]
         html.append('</div><div class="cal-grid">')
@@ -1099,11 +1124,44 @@ else:
                     status=safe(r.get('진행상태'))
                     task=escape(safe(r.get('업무명')));owner_html=escape(person_label(owner))
                     tm=escape(safe(r.get('시작시간')))
-                    html.append(f'<a class="cal-event" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_task={quote(safe(r.get("통합ID")),safe="")}&amp;calendar_month={m.isoformat()}" target="_self" title="{task} · {owner_html} · {escape(status)} · {progress}%" style="background:{bg};color:{fg};border-left:3px solid {color}"><div class="event-title">{"✓ " if status=="완료" else ""}{tm+" " if tm else ""}{task}</div><div class="event-sub"><span class="event-owner">{owner_html}</span><div class="track"><div class="fill" style="width:{progress}%;background:{color}"></div></div><b>{progress}%</b></div></a>')
+                    start,due=dt(r.get('시작일')),dt(r.get('마감일'))
+                    period=''
+                    if start and due and start!=due:
+                        period=f'<span class="event-range">{start:%m/%d}~{due:%m/%d}</span>'
+                    task_id=safe(r.get('통합ID'))
+                    key='finish_'+hashlib.sha256(task_id.encode()).hexdigest()
+                    disabled='disabled' if not task_id or (status=='완료' and progress==100) else ''
+                    if not disabled:
+                        actions[key]=task_id
+                    html.append(f'<div class="event-card"><a class="cal-event" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_task={quote(safe(r.get("통합ID")),safe="")}&amp;calendar_month={m.isoformat()}" target="_self" title="{task} · {owner_html} · {escape(status)} · {progress}%" style="background:{bg};color:{fg};border-left:3px solid {color}"><div class="event-title">{"✓ " if status=="완료" else ""}{tm+" " if tm else ""}{task}</div><div class="event-sub"><span class="event-owner">{owner_html}</span><div class="track"><div class="fill" style="width:{progress}%;background:{color}"></div></div><b>{progress}%</b>{period}</div></a>'
+                                f'<button type="button" class="event-complete" data-action="{key}" aria-label="{task} 완료" {disabled}>완료</button></div>')
                 if len(daily)>3:html.append('</details>')
                 html.append('</div>')
         html.append('</div></div>')
         st.markdown(''.join(html),unsafe_allow_html=True)
+        # Forward clicks to Streamlit widgets so navigation and page reloads never write data.
+        if actions:
+            controls=st.container(key='calendar_actions')
+            for key,task_id in actions.items():
+                if controls.button('완료',key=key):
+                    try:
+                        complete_calendar_task(svc,task_id)
+                    except Exception as exc:
+                        st.error(f'완료 저장 실패: {exc}')
+                    else:
+                        st.rerun()
+            st.components.v1.html("""
+                <script>
+                const doc = window.parent.document;
+                function finish(event) {
+                    const button = event.target.closest('.cal-shell .event-complete:enabled');
+                    if (!button) return;
+                    doc.querySelector('.st-key-' + button.dataset.action + ' button')?.click();
+                }
+                doc.addEventListener('click', finish);
+                window.addEventListener('pagehide', () => doc.removeEventListener('click', finish));
+                </script>
+            """,height=0)
         st.markdown('<div class="cal-scroll-hint">↔ 달력을 좌우로 밀어 나머지 날짜를 확인하세요.</div>',unsafe_allow_html=True)
         if people:
             legend=''.join(f'<span><i style="background:{owner_color(p)}"></i>{escape(person_label(p))}</span>' for p in people)

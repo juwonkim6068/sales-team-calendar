@@ -13,6 +13,16 @@ HEAD = next(ast.literal_eval(n.value) for n in ast.parse(APP.read_text()).body
 
 
 class CalendarViewTests(unittest.TestCase):
+    def test_weekday_holidays_and_substitute_days(self):
+        import re
+        at=self.app('2026-05-01')
+        html=next(x.value for x in at.markdown if '<div class="cal-shell">' in x.value)
+        marked=re.findall(r'class="cal-day[^"]* holiday"[^>]*><div class="cal-date-row"><a [^>]*calendar_date=([0-9-]+)',html)
+        self.assertIn('2026-05-05',marked)
+        self.assertIn('2026-05-25',marked)
+        self.assertNotIn('2026-05-06',marked)
+        self.assertNotIn('2026-05-24',marked)
+
     def test_calendar_completion_updates_only_status_progress_and_timestamp(self):
         values=self.service.spreadsheets.return_value.values.return_value
         record={'통합ID':'a','업무명':'제안','시작일':'2026-12-17','마감일':'2026-12-21',

@@ -1033,6 +1033,8 @@ else:
             else:
                 calendar_date_add(selected_day)
         st.markdown("""<style>
+.cal-day.holiday .day-num{color:#dc2626}
+.cal-day.holiday .day-num.today{background:#dc2626;color:#fff}
 .event-card{container-type:inline-size}
 .event-card .cal-event{position:relative}
 .cal-event a.event-title{color:inherit!important;text-decoration:none!important}
@@ -1117,6 +1119,8 @@ else:
         html=['<div class="cal-shell"><div class="cal-weekdays">']
         html += [f'<div>{d}</div>' for d in ['일요일','월요일','화요일','수요일','목요일','금요일','토요일']]
         html.append('</div><div class="cal-grid">')
+        from holidays import KR
+        public_holidays=KR(observed=True)
         weeks=calendar.Calendar(firstweekday=6).monthdatescalendar(m.year,m.month)
         for week in weeks:
             for day in week:
@@ -1124,6 +1128,8 @@ else:
                 todaycls=' today' if day==date.today() else ''
                 daily=cal_entries(day)
                 dayclass=' is-today' if day==date.today() else ''
+                if day.weekday()<5 and day in public_holidays:
+                    dayclass+=' holiday'
                 daycount=f'<span class="cal-day-count">{len(daily)}건</span>' if len(daily) else ''
                 html.append(f'<div class="cal-day{outside}{dayclass}"><div class="cal-date-row"><a class="day-num{todaycls}" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_date={day.isoformat()}&amp;calendar_month={m.isoformat()}" target="_self" aria-label="{day.isoformat()} 일정 추가" title="{day.isoformat()} 일정 추가">{day.day}</a>{daycount}</div>')
                 for event_index,(_,r) in enumerate(daily.iterrows()):

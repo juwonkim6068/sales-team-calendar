@@ -1033,6 +1033,8 @@ else:
             else:
                 calendar_date_add(selected_day)
         st.markdown("""<style>
+.cal-day.holiday .cal-date-row{gap:4px;flex-wrap:wrap}
+.cal-holiday-name{flex:1 0 5em;color:#dc2626;font-size:11px;font-weight:600;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .cal-day.holiday .day-num{color:#dc2626}
 .cal-day.holiday .day-num.today{background:#dc2626;color:#fff}
 .event-card{container-type:inline-size}
@@ -1120,7 +1122,7 @@ else:
         html += [f'<div>{d}</div>' for d in ['일요일','월요일','화요일','수요일','목요일','금요일','토요일']]
         html.append('</div><div class="cal-grid">')
         from holidays import KR
-        public_holidays=KR(observed=True)
+        public_holidays=KR(observed=True,language='ko')
         weeks=calendar.Calendar(firstweekday=6).monthdatescalendar(m.year,m.month)
         for week in weeks:
             for day in week:
@@ -1128,10 +1130,13 @@ else:
                 todaycls=' today' if day==date.today() else ''
                 daily=cal_entries(day)
                 dayclass=' is-today' if day==date.today() else ''
+                holiday_label=''
                 if day.weekday()<5 and day in public_holidays:
+                    name=public_holidays[day].replace('대체 휴일','대체공휴일').replace('신정연휴','신정').replace('기독탄신일','성탄절')
+                    holiday_label=f'<span class="cal-holiday-name">{escape(name)}</span>'
                     dayclass+=' holiday'
                 daycount=f'<span class="cal-day-count">{len(daily)}건</span>' if len(daily) else ''
-                html.append(f'<div class="cal-day{outside}{dayclass}"><div class="cal-date-row"><a class="day-num{todaycls}" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_date={day.isoformat()}&amp;calendar_month={m.isoformat()}" target="_self" aria-label="{day.isoformat()} 일정 추가" title="{day.isoformat()} 일정 추가">{day.day}</a>{daycount}</div>')
+                html.append(f'<div class="cal-day{outside}{dayclass}"><div class="cal-date-row"><a class="day-num{todaycls}" href="?{"fixed=1&amp;" if fixed_page else ""}calendar_date={day.isoformat()}&amp;calendar_month={m.isoformat()}" target="_self" aria-label="{day.isoformat()} 일정 추가" title="{day.isoformat()} 일정 추가">{day.day}</a>{holiday_label}{daycount}</div>')
                 for event_index,(_,r) in enumerate(daily.iterrows()):
                     if event_index==3:
                         html.append(f'<details class="cal-overflow"><summary class="cal-more"><span class="cal-more-label">+ {len(daily)-3}건 더보기</span><span class="cal-less-label">접기</span></summary>')
